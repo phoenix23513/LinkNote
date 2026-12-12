@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>linknote</groupId>
     <artifactId>linknote</artifactId>
-    <version>0.1.0</version>
+    <version>1.2.0</version>
     <properties>
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -15,6 +15,11 @@
         <junit.version>5.11.4</junit.version>
     </properties>
     <dependencies>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>2.20.1</version>
+        </dependency>
         <dependency>
             <groupId>com.vladsch.flexmark</groupId>
             <artifactId>flexmark-ext-tables</artifactId>
