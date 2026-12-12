@@ -93,5 +93,6 @@ public final class GraphWindow implements AutoCloseable {
                     status.setText(nodes.size() + " 个节点 · " + edges.size() + " 条有效有向边");
                 }));
     }
+    public void invalidate() { expected = null; canvas.getChildren().clear(); status.setText("索引待重建，请刷新笔记库"); }
     @Override public void close() { closed = true; expected = null; executor.shutdownNow(); stage.close(); }
 }

@@ -24,4 +24,13 @@ public class Note {
     public String body() { return body; }
     public String fingerprint() { return fingerprint; }
     public boolean isPaper() { return false; }
+    @Override public boolean equals(Object other) {
+        if (other == this) return true;
+        if (other == null || getClass() != other.getClass()) return false;
+        Note note = (Note) other;
+        return id.equals(note.id) && title.equals(note.title) && path.equals(note.path) && Objects.equals(yaml, note.yaml)
+                && body.equals(note.body) && fingerprint.equals(note.fingerprint);
+    }
+    @Override public int hashCode() { return Objects.hash(id, title, path, yaml, body, fingerprint); }
+    @Override public String toString() { return title + "（" + path + "）"; }
 }

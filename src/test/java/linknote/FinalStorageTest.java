@@ -107,5 +107,16 @@ class FinalStorageTest {
         assertThrows(IOException.class, () -> repository.commitChanges(changes));
         assertEquals(a.fingerprint(), repository.read(a.path()).fingerprint());
         assertEquals("外部内容", Files.readString(b.path()));
+    }    @Test void missingAmbiguousDeletedAndRestoredTargetsRebuildTheSameRelations() throws Exception {
+        var repository = new MarkdownNoteRepository(vault); var service = new NoteService(repository);
+        Note source = service.create(vault, "Source", false); service.save(source, "Source", "[[Target]]", null);
+        assertTrue(service.index().edges().isEmpty());
+        Note target = service.create(vault, "Target", false); assertEquals(1, service.index().edges().size());
+        Note duplicate = service.create(vault, "Target", false); assertTrue(service.index().edges().isEmpty());
+        service.delete(duplicate); assertEquals(1, service.index().edges().size());
+        service.delete(target); assertTrue(service.index().edges().isEmpty());
+        var recovery = repository.recoveries().stream().filter(item -> item.originalPath().equals(target.path())).findFirst().orElseThrow();
+        service.restore(recovery); assertEquals(1, service.index().edges().size());
     }
+
 }

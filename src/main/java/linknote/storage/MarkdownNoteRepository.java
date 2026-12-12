@@ -53,8 +53,13 @@ public final class MarkdownNoteRepository {
     public static final Comparator<Note> NOTE_ORDER =
             Comparator.comparing(Note::title).thenComparing(note -> note.path().toString());
     private final Path root;
+    @FunctionalInterface interface WriteObserver { void beforeWrite(int index) throws IOException; }
+    private final WriteObserver observer;
 
-    public MarkdownNoteRepository(Path directory) throws IOException {
+    public MarkdownNoteRepository(Path directory) throws IOException { this(directory, index -> { }); }
+
+    MarkdownNoteRepository(Path directory, WriteObserver observer) throws IOException {
+        this.observer = observer;
         root = directory.toRealPath();
         if (!Files.isDirectory(root) || internalPath(root)) {
             throw new IOException("请选择一个笔记目录。");
@@ -82,7 +87,7 @@ public final class MarkdownNoteRepository {
         Files.walkFileTree(root, Set.of(), depth, new SimpleFileVisitor<>() {
             @Override
             public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes) {
-                return directory.equals(root) || !internalPath(directory)
+                return directory.equals(root) || !excludedPath(directory)
                         ? FileVisitResult.CONTINUE : FileVisitResult.SKIP_SUBTREE;
             }
 
@@ -124,9 +129,25 @@ public final class MarkdownNoteRepository {
         return decode(path, readBytes(path));
     }
 
+    public Note importMarkdown(Note original) throws IOException {
+        if (original.yaml() != null) return original;
+        return replace(original, encode(newNoteFields(original.id(), original.title()), original.body()));
+    }
+
+    public List<Path> directories() throws IOException {
+        List<Path> result = new ArrayList<>();
+        Files.walkFileTree(root, new SimpleFileVisitor<>() {
+            @Override public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes) {
+                if (!directory.equals(root) && excludedPath(directory)) return FileVisitResult.SKIP_SUBTREE;
+                result.add(directory); return FileVisitResult.CONTINUE;
+            }
+        });
+        return List.copyOf(result);
+    }
+
     public Note create(String rawTitle) throws IOException {
         String title = validTitle(rawTitle);
-        String stem = UNSAFE_FILENAME.matcher(title).replaceAll("_");
+        String stem = UNSAFE_FILENAME.matcher(title).replaceAll("_").replace('#', '_').replace('[', '_').replace(']', '_');
         // Leave room for both a numeric suffix and the extension.
         stem = stem.substring(0, stem.offsetByCodePoints(0, Math.min(65, stem.codePointCount(0, stem.length()))))
                 .replaceFirst("[. ]+$", "");
@@ -165,6 +186,13 @@ public final class MarkdownNoteRepository {
         String title = validTitle(rawTitle);
         if (original.yaml() == null && original.title().equals(title) && paper == null) return encode(null, body);
         Map<String, Object> fields = original.yaml() == null ? newNoteFields(original.id(), title) : metadata(original.yaml());
+        if (!fields.containsKey("schema_version")) {
+            List<String> conflicts = new ArrayList<>();
+            if (fields.containsKey("id") && !original.id().toString().equalsIgnoreCase(String.valueOf(fields.get("id")))) conflicts.add("id");
+            if (fields.containsKey("type") && !"note".equals(fields.get("type")) && !"paper".equals(fields.get("type"))) conflicts.add("type");
+            if (!conflicts.isEmpty()) throw new IOException("外部 YAML 与 LinkNote 保留字段冲突：" + conflicts + "；原文件保留，请先处理导入字段映射");
+            newNoteFields(original.id(), title).forEach(fields::putIfAbsent);
+        }
         fields.put("title", title);
         if (fields.containsKey("schema_version")) fields.put("updated_at", OffsetDateTime.now().toString());
         if (paper != null) {
@@ -209,14 +237,14 @@ public final class MarkdownNoteRepository {
     private Path checkedDirectory(Path directory) throws IOException {
         Path absolute = directory.toAbsolutePath().normalize();
         Path real = absolute.toRealPath();
-        if (!absolute.startsWith(root) || !real.startsWith(root) || internalPath(real) || !Files.isDirectory(real))
+        if (!absolute.startsWith(root) || !real.startsWith(root) || excludedPath(real) || !Files.isDirectory(real))
             throw new IOException("目录不属于当前笔记库");
         return real;
     }
 
     private static String validFilename(String raw) throws IOException {
         String name = validTitle(raw);
-        if (UNSAFE_FILENAME.matcher(name).find() || WINDOWS_DEVICE.matcher(name).matches()
+        if (name.indexOf('#') >= 0 || name.indexOf('[') >= 0 || name.indexOf(']') >= 0 || UNSAFE_FILENAME.matcher(name).find() || WINDOWS_DEVICE.matcher(name).matches()
                 || name.endsWith(".") || name.endsWith(" ") || name.equals("..") || name.equals(".")
                 || name.equalsIgnoreCase(".linknote") || name.toLowerCase(Locale.ROOT).startsWith(".linknote-"))
             throw new IOException("文件名非法或为保留名称");
@@ -308,6 +336,7 @@ public final class MarkdownNoteRepository {
             List<Note> saved = new ArrayList<>();
             for (int i = 0; i < changes.size(); i++) {
                 Change change = changes.get(i);
+                observer.beforeWrite(i);
                 Path original = checkedNotePath(change.original().path());
                 assertUnchanged(original, change.original().fingerprint());
                 journal.setProperty(i + ".phase", "writing");
@@ -417,6 +446,11 @@ public final class MarkdownNoteRepository {
         return real;
     }
 
+    private boolean excludedPath(Path file) {
+        Path relative = root.relativize(file);
+        return internalPath(file) || relative.getNameCount() > 0 && "assets".equalsIgnoreCase(relative.getName(0).toString());
+    }
+
     private boolean internalPath(Path file) {
         for (Path part : file) {
             if (part.toString().equalsIgnoreCase(".linknote")) {
@@ -428,7 +462,7 @@ public final class MarkdownNoteRepository {
 
     private boolean isNotePath(Path file) {
         String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
-        return name.endsWith(".md") && !name.startsWith(".linknote-save-") && !internalPath(file);
+        return name.endsWith(".md") && !name.startsWith(".linknote-save-") && !excludedPath(file);
     }
 
     private static String validTitle(String rawTitle) throws IOException {
@@ -448,6 +482,7 @@ public final class MarkdownNoteRepository {
         fields.put("schema_version", 1);
         fields.put("id", id.toString());
         fields.put("type", "note");
+        fields.put("tags", List.of());
         fields.put("title", title);
         fields.put("created_at", now);
         fields.put("updated_at", now);

@@ -11,5 +11,9 @@ public final class PaperNote extends Note {
         this.paper = paper;
     }
     public PaperData paper() { return paper; }
+    @Override public boolean equals(Object other) {
+        return super.equals(other) && paper.fields().equals(((PaperNote) other).paper.fields());
+    }
+    @Override public int hashCode() { return 31 * super.hashCode() + paper.fields().hashCode(); }
     @Override public boolean isPaper() { return true; }
 }

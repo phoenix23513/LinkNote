@@ -34,7 +34,17 @@ public final class PaperData {
             throw new IllegalArgumentException("材料范围必须为 abstract / excerpt / full_text");
         if (!(copy.get("sources") instanceof List<?> sources) || sources.stream().anyMatch(item -> !(item instanceof Map)))
             throw new IllegalArgumentException("sources 必须为来源记录列表");
-        fields = Collections.unmodifiableMap(copy);
+        Map<String, Object> frozen = new LinkedHashMap<>();
+        copy.forEach((key, value) -> frozen.put(key, freeze(value)));
+        fields = Collections.unmodifiableMap(frozen);
+    }
+    private static Object freeze(Object value) {
+        if (value instanceof Map<?, ?> map) {
+            Map<Object, Object> copy = new LinkedHashMap<>(); map.forEach((key, item) -> copy.put(key, freeze(item)));
+            return Collections.unmodifiableMap(copy);
+        }
+        if (value instanceof List<?> list) return list.stream().map(PaperData::freeze).toList();
+        return value;
     }
     public static PaperData empty() { return new PaperData(Map.of()); }
     public Map<String, Object> fields() { return fields; }
