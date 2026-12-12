@@ -1,7 +1,10 @@
 package linknote.ui;
 
+import com.vladsch.flexmark.ast.HtmlInline;
 import com.vladsch.flexmark.ast.Image;
 import com.vladsch.flexmark.ast.ImageRef;
+import com.vladsch.flexmark.ast.Text;
+import com.vladsch.flexmark.ext.tables.TableCell;
 import com.vladsch.flexmark.ext.tables.TablesExtension;
 import com.vladsch.flexmark.ext.wikilink.WikiImage;
 import com.vladsch.flexmark.ext.wikilink.WikiLink;
@@ -12,13 +15,22 @@ import com.vladsch.flexmark.html.renderer.NodeRenderer;
 import com.vladsch.flexmark.html.renderer.NodeRendererContext;
 import com.vladsch.flexmark.html.renderer.NodeRenderingHandler;
 import com.vladsch.flexmark.parser.Parser;
+import com.vladsch.flexmark.util.ast.Block;
+import com.vladsch.flexmark.util.ast.Document;
 import com.vladsch.flexmark.util.data.MutableDataSet;
 
-import java.util.LinkedHashSet;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 public final class MarkdownPreview {
+    private static final Pattern HTML_TAG = Pattern.compile("<(/?)([a-zA-Z][a-zA-Z0-9-]*)(?=\\s|/?>)");
+    private static final Set<String> VOID_TAGS = Set.of("area", "base", "br", "col", "embed", "hr", "img", "input",
+            "link", "meta", "param", "source", "track", "wbr");
     private final Parser parser;
     private final HtmlRenderer renderer;
 
@@ -33,23 +45,14 @@ public final class MarkdownPreview {
     }
 
     public List<String> wikiTargets(String markdown) {
-        var targets = new LinkedHashSet<String>();
-        for (var node : parser.parse(markdown).getDescendants()) {
-            if (node instanceof WikiLink link) {
-                String target = wikiTarget(link);
-                if (!target.isEmpty()) {
-                    targets.add(target);
-                }
-            }
-        }
-        return List.copyOf(targets);
+        return wikiSpans(markdown).stream().map(WikiSpan::target).distinct().toList();
     }
 
     public record WikiSpan(int start, int end, String target) { }
 
     public List<WikiSpan> wikiSpans(String markdown) {
         var spans = new java.util.ArrayList<WikiSpan>();
-        for (var node : parser.parse(markdown).getDescendants()) {
+        for (var node : parse(markdown).getDescendants()) {
             if (node instanceof WikiLink link && !wikiTarget(link).isEmpty())
                 spans.add(new WikiSpan(link.getStartOffset(), link.getEndOffset(), wikiTarget(link)));
         }
@@ -69,10 +72,34 @@ public final class MarkdownPreview {
         return result.toString();
     }
 
+    public record FormulaSpan(int start, int end, boolean display) { }
+    public java.util.Optional<FormulaSpan> formulaAt(String body, int caret) {
+        for (var node : parse(body).getDescendants()) if (node instanceof MathSyntax.Formula formula
+                && caret >= formula.source.getStartOffset() && caret <= formula.source.getEndOffset())
+            return java.util.Optional.of(new FormulaSpan(formula.source.getStartOffset(), formula.source.getEndOffset(), formula.display));
+        return java.util.Optional.empty();
+    }
+
+    public record ImageSpan(int start, int end, String url) { }
+    public List<ImageSpan> imageSpans(String markdown) {
+        var result = new ArrayList<ImageSpan>();
+        for (var node : parse(markdown).getDescendants()) {
+            if (node instanceof Image image)
+                result.add(new ImageSpan(image.getUrl().getStartOffset(), image.getUrl().getEndOffset(), image.getUrl().toString()));
+            if (node instanceof ImageRef) throw new IllegalArgumentException("分享图片请使用内联语法 ![说明](相对路径)，引用式图片尚不支持");
+        }
+        return List.copyOf(result);
+    }
+    private java.util.function.Function<String, String> imageResolver;
+    public String render(String markdown, java.util.function.Function<String, String> resolver) {
+        imageResolver = resolver;
+        try { return render(markdown); } finally { imageResolver = null; }
+    }
+
     public String render(String markdown) {
-        String body = renderer.render(parser.parse(markdown));
+        String body = renderer.render(parse(markdown));
         boolean hasMath = body.contains("class=\"math-inline\"") || body.contains("class=\"math-display\"");
-        String policy = hasMath ? KaTeXAssets.policy() : "default-src 'none'; style-src 'unsafe-inline'";
+        String policy = hasMath ? KaTeXAssets.policy() + "; img-src data:" : "default-src 'none'; style-src 'unsafe-inline'; img-src data:";
         return """
                 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
                 <meta http-equiv="Content-Security-Policy" content="%s">
@@ -99,6 +126,45 @@ public final class MarkdownPreview {
                 """.formatted(policy, hasMath ? KaTeXAssets.style() : "", body, hasMath ? KaTeXAssets.script() : "");
     }
 
+    private Document parse(String markdown) {
+        Document document = parser.parse(markdown);
+        if (markdown.indexOf('<') < 0) {
+            return document;
+        }
+        var openTags = new ArrayDeque<String>();
+        var literalLinks = new ArrayList<WikiLink>();
+        // Inline tags and the text they enclose are separate nodes in the Markdown tree.
+        for (var node : document.getDescendants()) {
+            if (node instanceof Block || node instanceof TableCell) {
+                openTags.clear();
+            } else if (node instanceof HtmlInline html) {
+                updateHtmlScope(openTags, html.getChars().toString());
+            } else if (!openTags.isEmpty() && node instanceof WikiLink link) {
+                literalLinks.add(link);
+            }
+        }
+        for (WikiLink link : literalLinks) {
+            link.insertBefore(new Text(link.getChars()));
+            link.unlink();
+        }
+        return document;
+    }
+
+    private static void updateHtmlScope(ArrayDeque<String> openTags, String source) {
+        var matcher = HTML_TAG.matcher(source);
+        if (!matcher.lookingAt()) {
+            return;
+        }
+        String name = matcher.group(2).toLowerCase(Locale.ROOT);
+        if (!matcher.group(1).isEmpty()) {
+            if (name.equals(openTags.peek())) {
+                openTags.pop();
+            }
+        } else if (!source.endsWith("/>") && !VOID_TAGS.contains(name)) {
+            openTags.push(name);
+        }
+    }
+
     private static String wikiTarget(WikiLink link) {
         String source = link.getChars().toString();
         String target = source.substring(2, source.length() - 2).strip();
@@ -110,14 +176,14 @@ public final class MarkdownPreview {
         return target;
     }
 
-    private static final class LocalRenderer implements NodeRenderer {
+    private final class LocalRenderer implements NodeRenderer {
         @Override
         public Set<NodeRenderingHandler<?>> getNodeRenderingHandlers() {
             return Set.of(
                     new NodeRenderingHandler<>(WikiLink.class, this::wikiLink),
                     new NodeRenderingHandler<>(MathSyntax.Formula.class, this::formula),
                     new NodeRenderingHandler<>(WikiImage.class, (node, context, html) -> html.text(node.getChars())),
-                    new NodeRenderingHandler<>(Image.class, (node, context, html) -> html.text(node.getText())),
+                    new NodeRenderingHandler<>(Image.class, this::image),
                     new NodeRenderingHandler<>(ImageRef.class, (node, context, html) -> html.text(node.getText())));
         }
 
@@ -129,6 +195,14 @@ public final class MarkdownPreview {
             }
             html.attr("href", "#").attr("data-linknote-target", target)
                     .withAttr().tag("a").text(target).tag("/a");
+        }
+
+        private void image(Image node, NodeRendererContext context, HtmlWriter html) {
+            if (imageResolver == null) { html.text(node.getText()); return; }
+            try {
+                String source = imageResolver.apply(node.getUrl().toString());
+                html.attr("src", source).attr("alt", node.getText()).attr("style", "max-width:100%;height:auto").withAttr().tagVoid("img");
+            } catch (RuntimeException error) { html.text("[图片不可用：" + error.getMessage() + "]"); }
         }
 
         private void formula(MathSyntax.Formula formula, NodeRendererContext context, HtmlWriter html) {
