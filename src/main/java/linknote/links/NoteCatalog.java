@@ -21,9 +21,13 @@ public final class NoteCatalog {
     public record Resolution(Match match, Note note) {
     }
 
+    public List<Note> notes() { return notes; }
+
     public Resolution resolve(String target) {
+        target = target.strip();
+        final String normalizedTarget = target;
         List<Note> matches = target.contains("/") ? matchPath(target) :
-                notes.stream().filter(note -> note.title().equals(target)).toList();
+                notes.stream().filter(note -> note.title().equals(normalizedTarget)).toList();
         return switch (matches.size()) {
             case 0 -> new Resolution(Match.MISSING, null);
             case 1 -> new Resolution(Match.FOUND, matches.getFirst());

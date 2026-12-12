@@ -45,6 +45,30 @@ public final class MarkdownPreview {
         return List.copyOf(targets);
     }
 
+    public record WikiSpan(int start, int end, String target) { }
+
+    public List<WikiSpan> wikiSpans(String markdown) {
+        var spans = new java.util.ArrayList<WikiSpan>();
+        for (var node : parser.parse(markdown).getDescendants()) {
+            if (node instanceof WikiLink link && !wikiTarget(link).isEmpty())
+                spans.add(new WikiSpan(link.getStartOffset(), link.getEndOffset(), wikiTarget(link)));
+        }
+        return List.copyOf(spans);
+    }
+
+    /** Replace only AST links resolved to the target in the original catalog. */
+    public String rewrite(String body, linknote.links.NoteCatalog catalog, java.util.UUID target, String replacement) {
+        var result = new StringBuilder(body);
+        var spans = wikiSpans(body);
+        for (int i = spans.size() - 1; i >= 0; i--) {
+            var span = spans.get(i);
+            var resolved = catalog.resolve(span.target());
+            if (resolved.match() == linknote.links.NoteCatalog.Match.FOUND && resolved.note().id().equals(target))
+                result.replace(span.start(), span.end(), "[[" + replacement + "]]");
+        }
+        return result.toString();
+    }
+
     public String render(String markdown) {
         String body = renderer.render(parser.parse(markdown));
         boolean hasMath = body.contains("class=\"math-inline\"") || body.contains("class=\"math-display\"");

@@ -11,6 +11,9 @@ import java.util.function.Function;
 
 /** All relationships are derived from saved Markdown in the current folder. */
 public final class LinkIndex {
+    public record Edge(UUID source, UUID target) { }
+    private final java.util.Set<Edge> edges = new java.util.LinkedHashSet<>();
+    public java.util.Set<Edge> edges() { return java.util.Set.copyOf(edges); }
     private final Map<UUID, List<Note>> incoming = new HashMap<>();
     private final Map<String, List<Note>> titleReferences = new HashMap<>();
 
@@ -22,6 +25,7 @@ public final class LinkIndex {
                 }
                 var resolution = catalog.resolve(target);
                 if (resolution.match() == NoteCatalog.Match.FOUND) {
+                    edges.add(new Edge(source.id(), resolution.note().id()));
                     var sources = incoming.computeIfAbsent(resolution.note().id(), ignored -> new ArrayList<>());
                     if (sources.isEmpty() || !sources.getLast().id().equals(source.id())) {
                         sources.add(source);
