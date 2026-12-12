@@ -73,7 +73,7 @@ class AITest {
                 assertEquals("真实协议适配测试", client.complete(new AIRequest("system instruction", "用户选区")).get(3, TimeUnit.SECONDS).text());
                 var json = Json.MAPPER.readTree(received.get()); assertEquals("test-model", json.path("model").asText());
                 assertEquals("Bearer test-fixture-key", auth.get()); assertTrue(received.get().contains("用户选区"));
-                for (int status : List.of(401, 403, 429)) {
+                for (int status : List.of(401, 403, 402, 429, 500)) {
                     httpStatus.set(status);
                     assertTrue(assertThrows(ExecutionException.class, () -> client.complete(new AIRequest("instruction", "text")).get(3, TimeUnit.SECONDS)).getCause().getMessage().contains(String.valueOf(status)));
                 }

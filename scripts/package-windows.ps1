@@ -5,7 +5,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $projectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-if (!(Test-Path -LiteralPath (Join-Path $JdkHome 'bin/jpackage.exe'))) { throw 'A complete Windows JDK 21 with jpackage is required. Set JAVA_HOME or pass -JdkHome.' }
+if (!$JdkHome -or !(Test-Path -LiteralPath (Join-Path $JdkHome 'bin/jpackage.exe'))) { throw 'A complete Windows JDK 21 with jpackage is required. Set JAVA_HOME or pass -JdkHome.' }
 $releaseFile = Get-Content -LiteralPath (Join-Path $JdkHome 'release') -Raw
 if ($releaseFile -notmatch 'JAVA_VERSION="21[.\"]') { throw 'Packaging requires JDK 21.' }
 if (!$Destination) { $Destination = Join-Path $projectRoot ('target/windows-' + (Get-Date -Format 'yyyyMMdd-HHmmss')) }
@@ -34,13 +34,7 @@ try {
         try {
             $jarName = $_.BaseName
             foreach ($entry in $archive.Entries) {
-                if ($entry.Name -match '^(?i:LICENSE|NOTICE|COPYING)([._-].*)?
-    $isDirty = -not [string]::IsNullOrEmpty((& git status --porcelain | Out-String).Trim())
-    $info = @("Source commit: $sourceRevision", "Built: $(Get-Date -Format o)", 'Runtime: OpenJDK 21 / JavaFX 21 Windows x64', "Source tree dirty: $isDirty")
-    $info | Set-Content -LiteralPath (Join-Path $Destination 'BUILD_INFO.txt') -Encoding utf8
-    Write-Output "Windows application image: $Destination\LinkNote\LinkNote.exe"
-} finally { Pop-Location }
-) {
+                if ($entry.Name -match '^(?i:LICENSE|NOTICE|COPYING)([._-].*)?$') {
                     $entryName = $entry.FullName -replace '[^A-Za-z0-9._-]', '_'
                     [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $licenseRoot ($jarName + '-' + $entryName)), $true)
                 }
@@ -49,7 +43,8 @@ try {
     }
     Copy-Item -LiteralPath (Join-Path $projectRoot 'docs/THIRD_PARTY_NOTICES.md') -Destination $licenseRoot
     $sourceRevision = (& git rev-parse HEAD).Trim()
-    $info = @("Source commit: $sourceRevision", "Built: $(Get-Date -Format o)", "JDK: $JdkHome", 'Verify clean git status before distributing; local changes may be included.')
+    $isDirty = -not [string]::IsNullOrEmpty((& git status --porcelain | Out-String).Trim())
+    $info = @("Source commit: $sourceRevision", "Built: $(Get-Date -Format o)", 'Runtime: OpenJDK 21 / JavaFX 21 Windows x64', "Source tree dirty: $isDirty")
     $info | Set-Content -LiteralPath (Join-Path $Destination 'BUILD_INFO.txt') -Encoding utf8
     Write-Output "Windows application image: $Destination\LinkNote\LinkNote.exe"
 } finally { Pop-Location }

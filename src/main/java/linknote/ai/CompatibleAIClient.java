@@ -28,7 +28,7 @@ public final class CompatibleAIClient implements AIClient {
             var result = sent.thenApplyAsync(response -> {
                 try (var body = response.body()) {
                     if (response.statusCode() < 200 || response.statusCode() >= 300)
-                        throw new IOException("AI HTTP " + response.statusCode() + "；请检查地址、凭据、额度或稍后重试");
+                        throw new IOException(httpFailure(response.statusCode()));
                     byte[] bytes = body.readNBytes(1_000_001);
                     if (bytes.length > 1_000_000) throw new IOException("AI 响应超过 1 MB");
                     var tree = Json.MAPPER.readTree(bytes);
@@ -45,6 +45,19 @@ public final class CompatibleAIClient implements AIClient {
             });
             return result;
         } catch (IOException error) { return CompletableFuture.failedFuture(error); }
+    }
+    public static String httpFailure(int status) {
+        String reason = switch (status) {
+            case 400 -> "请求参数或模型不受支持，请检查 endpoint/model";
+            case 401 -> "认证失败，请检查 API Key";
+            case 403 -> "服务拒绝访问，请检查账号或模型权限";
+            case 402 -> "余额或额度不足，请在服务商控制台核对";
+            case 404 -> "接口或模型不存在，请检查完整 endpoint 和 model";
+            case 408, 504 -> "服务请求超时，请稍后重试";
+            case 429 -> "请求频率或额度受限，请在服务商控制台核对后重试";
+            default -> status >= 500 ? "服务端暂不可用，请稍后重试" : "服务返回失败，请检查接口配置";
+        };
+        return "AI HTTP " + status + "：" + reason;
     }
     @Override public void close() { http.shutdownNow(); executor.shutdownNow(); }
 }

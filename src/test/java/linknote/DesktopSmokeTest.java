@@ -192,6 +192,7 @@ class DesktopSmokeTest {
     }
 
     private void exerciseFinalFeatures(LinkNoteApp app, Stage stage) throws Exception {
+        onFx(() -> { var probe = probeConnectionDialog(); button(stage, "#ai-settings").fire(); probe.join(); return null; });
         onFx(() -> {
             answerDialog("确定", dialog -> ((TextField) dialog.lookup(".text-field")).setText("结构化论文"));
             button(stage, "#paper-button").fire();
@@ -289,6 +290,26 @@ class DesktopSmokeTest {
             button(stage, "#save-button").fire();
             return null;
         });
+    }
+
+    private static CompletableFuture<Void> probeConnectionDialog() {
+        var result = new CompletableFuture<Void>();
+        Platform.runLater(() -> {
+            var pane = Window.getWindows().stream().filter(Window::isShowing).map(Window::getScene).filter(java.util.Objects::nonNull)
+                    .map(javafx.scene.Scene::getRoot).filter(DialogPane.class::isInstance).map(DialogPane.class::cast).findFirst().orElseThrow();
+            ((Button) pane.lookup("#ai-test-connection")).fire();
+            var attempts = new java.util.concurrent.atomic.AtomicInteger();
+            var timer = new javafx.animation.Timeline();
+            timer.getKeyFrames().add(new javafx.animation.KeyFrame(javafx.util.Duration.millis(100), event -> {
+                try {
+                    String status = ((Label) pane.lookup("#ai-connection-status")).getText();
+                    if (status.contains("连接成功")) { assertTrue(status.contains("Mock")); result.complete(null); timer.stop(); ((Button) pane.lookupButton(ButtonType.CANCEL)).fire(); }
+                    else if (attempts.incrementAndGet() > 40) throw new AssertionError("连接测试未成功：" + status);
+                } catch (Throwable failure) { result.completeExceptionally(failure); timer.stop(); ((Button) pane.lookupButton(ButtonType.CANCEL)).fire(); }
+            }));
+            timer.setCycleCount(javafx.animation.Animation.INDEFINITE); timer.play();
+        });
+        return result;
     }
 
     private static Stage launch(LinkNoteApp app) {

@@ -116,7 +116,7 @@ public final class AIPane extends VBox implements AutoCloseable {
             busy(false);
             if (error != null) {
                 Throwable cause = error; while (cause.getCause() != null) cause = cause.getCause();
-                status.setText(cause instanceof TimeoutException ? "AI 请求超时；原文未改动，可重试" : "AI 失败：" + cause.getMessage()); return;
+                status.setText("AI 失败：" + friendlyFailure(cause)); return;
             }
             envelope = value;
             if (value.result() instanceof PaperData paper) {
@@ -155,9 +155,38 @@ public final class AIPane extends VBox implements AutoCloseable {
         var model = new TextField(""); var key = new PasswordField(); var timeout = new TextField("30");
         var scenario = new ComboBox<MockAIClient.Scenario>(); scenario.getItems().setAll(MockAIClient.Scenario.values()); scenario.setValue(MockAIClient.Scenario.SUCCESS);
         var warning = new Label("使用兼容 Chat Completions 的完整 HTTPS 地址。密钥不写入笔记库或磁盘。"); warning.setWrapText(true);
-        var error = new Label(); error.setWrapText(true);
+        var error = new Label(); error.setWrapText(true); error.setId("ai-connection-status");
+        var test = new Button("测试连接"); test.setId("ai-test-connection");
+        var testing = new java.util.concurrent.atomic.AtomicReference<AIService>();
+        var testFuture = new java.util.concurrent.atomic.AtomicReference<CompletableFuture<?>>();
+        test.setOnAction(event -> {
+            try {
+                int seconds = Integer.parseInt(timeout.getText()); if (seconds < 1 || seconds > 180) throw new IllegalArgumentException("超时范围 1–180 秒");
+                AIClient client = mock.isSelected() ? new MockAIClient(scenario.getValue()) : new CompatibleAIClient(new AISettings(URI.create(endpoint.getText().strip()), model.getText(), key.getText(), Duration.ofSeconds(seconds)));
+                var probe = new AIService(client, Duration.ofSeconds(seconds)); testing.set(probe);
+                error.setText("测试中：只发送 LinkNote 连接测试文本，不发送笔记。" + client.mode()); test.setDisable(true);
+                var task = new AITask<String>() {
+                    public AIRequest buildRequest() { return new AIRequest("Connection test. Reply OK only.", "LinkNote connection test; no note content."); }
+                    public String parseResponse(AIResponse response) { return response.text(); }
+                };
+                var future = probe.submit(task, null); testFuture.set(future);
+                future.whenComplete((value, failure) -> {
+                    probe.close();
+                    Platform.runLater(() -> {
+                        if (!dialog.isShowing() || testing.get() != probe) return;
+                        test.setDisable(false);
+                        if (failure == null) error.setText("连接成功：" + value.mode() + "，收到有效 Chat Completions 文本响应。");
+                        else {
+                            Throwable cause = failure; while (cause.getCause() != null) cause = cause.getCause();
+                            error.setText("连接失败：" + friendlyFailure(cause));
+                        }
+                    });
+                });
+            } catch (IllegalArgumentException failure) { error.setText("连接配置无效：" + failure.getMessage()); }
+        });
+        dialog.setOnHidden(event -> { var future = testFuture.get(); if (future != null) future.cancel(true); var probe = testing.get(); if (probe != null) probe.close(); });
         dialog.getDialogPane().setContent(new VBox(7, warning, mock, new Label("Mock 场景"), scenario,
-                new Label("Endpoint"), endpoint, new Label("Model"), model, new Label("API Key"), key, new Label("超时秒数（1–180）"), timeout, error));
+                new Label("Endpoint"), endpoint, new Label("Model"), model, new Label("API Key"), key, new Label("超时秒数（1–180）"), timeout, test, error));
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
         dialog.getDialogPane().lookupButton(ButtonType.OK).addEventFilter(javafx.event.ActionEvent.ACTION, event -> {
             try {
@@ -168,6 +197,14 @@ public final class AIPane extends VBox implements AutoCloseable {
             } catch (IllegalArgumentException failure) { error.setText(failure.getMessage()); event.consume(); }
         });
         dialog.showAndWait(); key.clear();
+    }
+    private static String friendlyFailure(Throwable cause) {
+        if (cause instanceof TimeoutException || cause instanceof java.net.http.HttpTimeoutException) return "请求超时；请检查网络或调大超时后重试";
+        if (cause instanceof java.net.ConnectException || cause instanceof java.net.UnknownHostException) return "无法连接服务器；请检查 endpoint、网络与代理";
+        if (cause instanceof javax.net.ssl.SSLException) return "TLS 连接失败；请检查服务地址及系统证书信任";
+        if (cause instanceof com.fasterxml.jackson.core.JacksonException) return "响应 JSON 解析失败；服务需兼容 Chat Completions";
+        if (cause instanceof CancellationException) return "请求已取消";
+        return cause.getMessage() == null ? cause.getClass().getSimpleName() : cause.getMessage();
     }
     private boolean confirm(String heading, String details) {
         var prompt = new Alert(Alert.AlertType.CONFIRMATION, details, ButtonType.OK, ButtonType.CANCEL);
