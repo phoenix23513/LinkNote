@@ -1,10 +1,10 @@
 # LinkNote 功能验收报告
 
-日期：2026-12-12（北京时间）；分支 develop/final-version。应用代码基线 06910e5；文档后续提交不更改该代码。最终交付 SHA 由 GitHub 分支 HEAD 和本地 BUILD_INFO 确认。执行者：本轮开发自动化；不代签团队成员或第三方验收。
+日期：2026-12-12（北京时间）；分支 develop/final-version。应用代码基线 1cc2bf1；文档后续提交不更改该代码。最终交付 SHA 由 GitHub 分支 HEAD 和本地 BUILD_INFO 确认。执行者：本轮开发自动化；不代签团队成员或第三方验收。
 
 ## 结论与状态口径
 
-已实现原请求P0及用户追加的N12/N13/A09。本机自动回归38项，完整桌面开关下无跳过。真实API无endpoint/model/Key配置，因此T24/T44未执行；另一台电脑的T32/T40未执行。所有P0已全部验收的结论尚不成立，当前为开发候选版。
+已实现原请求P0及用户追加的N12/N13/A09。本机自动回归38项，完整桌面开关下无跳过。真实API用户明确暂不提供真实Key，因此T24/T44保留待验收，不阻塞源码交付；另一台电脑的T32/T40未执行。所有P0已全部验收的结论尚不成立，当前为开发候选版。
 
 “通过”只表示下表列出的实际条件。Mock、本机HTTP模拟服务器、独立目录收包、EXE启动都分别登记，不能互相替代。生产源码35个Java文件，原有3个测试类均保留并扩展。
 
@@ -21,7 +21,7 @@
 | N07 | 图谱 | 打开图谱→Note/Paper颜色与有向边→拖拽/滚轮/重布局/双击；101节点超限 | 布局、上限与票据自动测试通过；真实窗口后台布局通过；全部鼠标手势待人工逐项复验 | GraphTest、LinkIndexTest、DesktopSmokeTest |
 | N08 | 已保存关键词搜索 | 中文、英文大小写、多词、标题优先、无命中；点结果打开 | 搜索/刷新自动测试通过；UI实现路径/片段/无匹配占位 | FinalStorageTest、ReviewRegressionTest |
 | P01 | Paper字段 | 新建→填作者/年份/方法→保存重开→检查null、未知与额外YAML | 通过；真实窗口人工方法字段保存和AI选字段采纳已验证 | FinalStorageTest、NoteStorageTest、DesktopSmokeTest |
-| A01 | 统一AI基础 | 切换Mock场景/真实设置→执行→取消/超时/HTTP错误 | Mock、取消、超时、本机HTTP协议通过；真实供应商未联调 | AITest、DesktopSmokeTest |
+| A01 | 统一AI基础 | 切换Mock场景/真实设置→执行→取消/超时/HTTP错误 | 异步测试连接、Mock、取消、超时、本机HTTP协议通过；真实供应商未联调 | AITest、DesktopSmokeTest |
 | A02 | 阅读总结 | 选区/正文→发送范围确认→Mock返回→审核保存→检查原正文仍在 | Mock真实窗口完整流程通过；真实总结未联调 | AITest、DesktopSmokeTest |
 | A03 | Paper提取 | 粘贴摘要→选范围/字段→逐项勾选→确认→YAML来源verified=false | Mock真实窗口完整流程通过，未知/错类型/伪造核验保护自动测试通过；真实提取未联调 | AITest、DesktopSmokeTest |
 | N12 | 图片与ZIP分享 | 导入同名PNG/JPEG→保存→ZIP→独立中文/空格目录解压重开；坏路径导出 | 同名图/离开发送库的独立目录测试通过，WebView实际解码通过；另一台电脑未验 | AssetServiceTest、DesktopSmokeTest |
@@ -51,7 +51,7 @@
 | T16 | 通过：删除边失效、恢复边重建，恢复拒绝路径占用 | FinalStorageTest |
 | T17 | 通过已测标题/正文/多词/英文大小写/无匹配；UI点搜索结果待人工复验 | FinalStorageTest |
 | T18 | 通过：空图/100节点/自环、有限坐标、限轮确定性；显式重合坐标输入不是公开接口 | GraphTest |
-| T19 | 通过Mock/本机协议：401/403/429、超时、取消；真实网络服务未测 | AITest |
+| T19 | 通过Mock/本机协议：401/403/402/429/500、超时、取消；真实网络服务未测 | AITest |
 | T20 | 通过：无效JSON、错类型、无所选字段拒绝或未知 | AITest |
 | T21 | 通过：模型sources/verified不可信，用户选择后应用写false；真实窗口检查落盘 | AITest、DesktopSmokeTest |
 | T22 | 部分验证：快照revision比较、公式移动光标过期；多库切换的全部任务排列未逐个UI执行 | AITest、DesktopSmokeTest |

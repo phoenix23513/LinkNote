@@ -106,6 +106,8 @@ ForceLayout初始化圆形坐标，计算两点斥力与边引力，应用速度
 
 ## 6 AI请求、异步和确认流程
 
+设置的“测试连接”复用异步AIService，发送固定测试材料并显示HTTP认证/权限/余额/限流、网络/TLS、超时或解析原因，不发送笔记。真实接口兼容性以用户后续的DeepSeek或第三方服务联调为准。
+
 AIPane捕获NoteSnapshot → AITask构建请求 → 用户查看发送范围并确认 → AIService在后台调用AIClient.complete → HttpClient.sendAsync或Mock → 后台parseResponse → AIResultEnvelope → Platform.runLater显示。
 
 AI结果没有Repository引用，不能直接保存。总结确认后由主窗口追加并走同一保存入口；Paper只采纳勾选字段，未知不清空人工值，来源写verified=false。采纳前比较本地快照，保存时再比较磁盘，防止旧建议覆盖新稿。取消/超时取消传输，晚到回调用token丢弃。

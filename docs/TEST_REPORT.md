@@ -1,6 +1,6 @@
 # LinkNote 正式版测试报告
 
-执行日期：2026-12-12（Asia/Shanghai）；应用代码提交06910e5，分支develop/final-version。基线main 877b236，review参考3fe89c2。后续文档提交不改变被测Java代码；最终HEAD从Git读取。
+执行日期：2026-12-12（Asia/Shanghai）；应用代码提交1cc2bf1，分支develop/final-version。基线main 877b236，review参考3fe89c2。后续文档提交不改变被测Java代码；最终HEAD从Git读取。
 
 ## 实际环境
 
@@ -20,7 +20,7 @@ Windows 11家庭版中文版，版本10.0.26300，Intel Core Ultra 5 225H，中�
 
 | 测试类 | 项数 | 覆盖 |
 |---|---:|---|
-| AITest | 5 | Mock、身份快照、Paper结构/来源、超时/取消、本机Chat协议、401/403/429、设置保护 |
+| AITest | 5 | Mock、身份快照、Paper结构/来源、超时/取消、本机Chat协议、401/403/402/429/500、设置保护 |
 | AssetServiceTest | 2 | 同名图片、独立目录ZIP重开、图片字节、非法/缺图路径、旧ZIP保护 |
 | DesktopSmokeTest | 1 | 原有真实窗口流程+Paper人工字段/Mock提取/总结/公式审核+图谱布局+图片解码+Java键盘补全 |
 | EditorExtrasTest | 3 | Java围栏/关键词/模板/变量、非Java/注释、前缀/旧候选、公式区间/非法文本 |
@@ -36,7 +36,7 @@ Windows 11家庭版中文版，版本10.0.26300，Intel Core Ultra 5 225H，中�
 
 ## 真实窗口覆盖的调用与磁盘证据
 
-从正常控件入口新建Note、编辑表格与公式、保存；点击双链与反链；关闭时继续/放弃；标题重命名影响确认后检查来源文件自动改为根相对路径；失效链接提示；重新创建窗口并打开文件。随后新建Paper填方法，Mock总结确认追加保存，MockPaper提取逐项选择研究问题并检查sources.verified=false，Mock公式通过KaTeX预览后只插入草稿，再Ctrl+S；图谱后台布局完成；本地图片在WebView complete且naturalWidth正确；光标移动后公式采纳禁用；Java候选方向键+Tab替换前缀并保留后文。
+设置中的Mock测试连接成功（异步，不发送笔记）；从正常控件入口新建Note、编辑表格与公式、保存；点击双链与反链；关闭时继续/放弃；标题重命名影响确认后检查来源文件自动改为根相对路径；失效链接提示；重新创建窗口并打开文件。随后新建Paper填方法，Mock总结确认追加保存，MockPaper提取逐项选择研究问题并检查sources.verified=false，Mock公式通过KaTeX预览后只插入草稿，再Ctrl+S；图谱后台布局完成；本地图片在WebView complete且naturalWidth正确；光标移动后公式采纳禁用；Java候选方向键+Tab替换前缀并保留后文。
 
 ## 本轮发现并修复的问题
 

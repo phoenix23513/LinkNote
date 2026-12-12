@@ -40,7 +40,7 @@ mvn javafx:run
 
 ## 使用 AI
 
-展开“AI 阅读与论文提取”，在“AI 设置”中选择 Mock 或填写完整 HTTPS endpoint（含 /chat/completions）、模型和 API Key。密钥仅保留会话内存；关闭应用后清除，仓库不提供真实密钥。Mock 不会在真实请求失败时自动替代。
+展开“AI 阅读与论文提取”，在“AI 设置”中选择 Mock 或填写完整 HTTPS endpoint（含 /chat/completions）、模型和 API Key。密钥仅保留会话内存；关闭应用后清除，仓库不提供真实密钥。Mock 不会在真实请求失败时自动替代。“测试连接”异步发送固定测试文本，不发送笔记；显示成功或认证、权限、额度/限流、超时、网络/TLS、JSON解析等具体失败原因。完整 endpoint 可使用 DeepSeek 或其他兼容服务的 Chat Completions 地址，兼容性仍以用户实际联调为准。
 
 总结默认发送选区，无选区发送当前正文；执行前展示完整材料与字符数（最多 12000）。Paper 提取仅发送粘贴框中的文本并声明 abstract/excerpt/full_text。结果先审核，Paper 建议需逐项勾选，来源均为未核验。已修改或切换的笔记不能采纳旧结果。
 

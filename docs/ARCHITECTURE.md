@@ -57,4 +57,4 @@ LinkNoteApp.saveCurrentNote → PaperEditor.read（Paper 时）→ NoteService.s
 
 ## 尚待验收
 
-真实供应商兼容性/费用/响应质量；另一台无 JDK Windows 启动；另一台电脑分享图片；100 篇20KB库的三次性能测量。现有自动测试与本机运行不能替代这些条件。完整记录见 FEATURE_ACCEPTANCE 与 TEST_REPORT。
+真实供应商兼容性/费用/响应质量（用户明确后续在IDEA联调，不阻塞本轮源码交付）；另一台无 JDK Windows 启动；另一台电脑分享图片；100 篇20KB库的三次性能测量。现有自动测试与本机运行不能替代这些条件。完整记录见 FEATURE_ACCEPTANCE 与 TEST_REPORT。
