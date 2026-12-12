@@ -1,0 +1,13 @@
+Executed: 2026-12-12 Asia/Shanghai
+Source commit: 4e4bd803a9c4ddb6989f5ebcd0c88ad8e752e2fc
+Source tree dirty: False
+Build: scripts/package-windows.ps1 with full Windows OpenJDK 21.0.2
+Output: outputs/windows-final/LinkNote/LinkNote.exe (ignored by Git)
+Result: app-image built successfully; 8 extracted dependency license/notice files.
+Runtime launch environment: JAVA_HOME pointed to a nonexistent directory; PATH limited to Windows system directories; working directory was outside the source project.
+Result: packaged LinkNote 1.2 window started.
+UI Automation: invoked the packaged Open Example button; title changed to LinkNote 1.2 - matrix blocking (Chinese title).
+Window closed normally.
+This is a local runtime verification, not a second machine with no installed JDK.
+Full packaged editor/AI/graph regression remains pending; corresponding source JavaFX regression passed separately.
+Real provider API: deferred by user; BYOK acceptance pending.

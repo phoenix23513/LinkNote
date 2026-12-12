@@ -43,3 +43,7 @@
 保留已经完成的 4 个本地提交，从它们的 HEAD 创建 `develop/final-version`。未合并、修改或推送 main/review 分支。review 已有功能与本轮代码有重叠，因此按差异吸收 HTML 解析实现及测试，并用适配后的测试覆盖附件扫描、外部 YAML 冲突；不复制第二套图谱、搜索、重命名和链接索引。新增 `ReviewRegressionTest`、`LinkIndexTest`，保留原有测试。
 
 review 计划还新增 N12（图片分享）、N13（Java 补全）、A09（AI 公式补全）。用户明确确认纳入本次 P0，现以该计划为正式范围；实现和实际验收结果见 `docs/FEATURE_ACCEPTANCE.md`。初始审查表仍表示开发前状态。
+
+## 本轮交付状态
+
+已在 develop/final-version 按模块保留提交：原子存储/Paper、异步AI、知识图谱、恢复与边界修复、图片分享、Java和AI公式、主窗口/发行、BYOK连接测试、架构/答辩/验收文档。完整桌面回归38项通过（0跳过），mvn clean test默认跳过1项桌面用例，其余37项通过。干净提交4e4bd80的Windows app-image在本机禁用系统Java路径时启动并打开包内示例。用户明确真实Key后续在IDEA中配置，真实供应商测试仍待验收，不作为本轮源码交付阻塞。第二台电脑与其他未执行项按FEATURE_ACCEPTANCE登记。

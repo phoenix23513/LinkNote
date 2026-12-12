@@ -27,7 +27,7 @@
 | N12 | 图片与ZIP分享 | 导入同名PNG/JPEG→保存→ZIP→独立中文/空格目录解压重开；坏路径导出 | 同名图/离开发送库的独立目录测试通过，WebView实际解码通过；另一台电脑未验 | AssetServiceTest、DesktopSmokeTest |
 | N13 | Java补全 | Java围栏输入ret/sout/fori/变量前缀；方向键Tab；非Java/注释不触发 | 规则、前缀替换和过期检查通过；真实窗口方向键/Tab采纳通过 | EditorExtrasTest、DesktopSmokeTest |
 | A09 | AI公式补全 | 公式内光标→局部材料确认→预览→确认插草稿→手动保存；移动光标拒绝 | Mock真实窗口通过，非法格式/范围自动测试通过；真实行内/独立公式调用未联调 | EditorExtrasTest、AITest、DesktopSmokeTest |
-| Q01 | Windows构建与恢复 | 完整JDK21运行打包脚本→移除系统Java环境→启动EXE→关闭 | app-image构建和本机独立启动通过；无预装JDK的第二台电脑与包内完整功能回归待验 | package-windows.ps1、真实EXE进程窗口检查、RenameRecoveryTest |
+| Q01 | Windows构建与恢复 | 完整JDK21运行打包脚本→移除系统Java环境→启动EXE→关闭 | app-image干净构建、本机独立启动及包内示例载入通过；无预装JDK的第二台电脑与包内完整功能回归待验 | package-windows.ps1、真实EXE进程窗口检查、RenameRecoveryTest |
 
 ## 计划书用例逐项对照
 
@@ -59,7 +59,7 @@
 | T24 | 未执行：需要真实服务与材料人工核查 | 无真实调用证据 |
 | T25 | 已实现12000字符预算与完整范围预览，公式1200；超长UI专项待补 | AIRequest、CompletionTask |
 | T26–T31 | 未实现/未承诺：P1 Connect、Writing、BFS | 无 |
-| T32 | 部分通过：本机app-image、无系统Java路径环境可启动；非第二台无JDK电脑 | 打包与EXE窗口检查 |
+| T32 | 部分通过：本机app-image、无系统Java路径环境可启动；非第二台无JDK电脑 | test-evidence/windows-package.txt |
 | T33 | 已执行源码/暂存文件扫描；密钥只内存，发行脚本不保存个人JDK路径 | Git扫描、THIRD_PARTY_NOTICES |
 | T34 | 通过：备份、临时文件与根assets排除，不污染目录/搜索/索引 | NoteStorageTest、ReviewRegressionTest |
 | T35 | 通过：确认清单后改来源，提交拒绝且目标/外部内容保留 | IndexRecoveryTest |

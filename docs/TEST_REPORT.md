@@ -13,7 +13,7 @@ Windows 11家庭版中文版，版本10.0.26300，Intel Core Ultra 5 225H，中�
 | mvn clean test | BUILD SUCCESS；发现38项，37通过，1项桌面用例按默认开关跳过；0失败/0错误 |
 | mvn '-Dlinknote.desktopSmoke=true' test | BUILD SUCCESS；38项通过，0失败/0错误/0跳过；含真实JavaFX窗口与WebView |
 | mvn javafx:run | 真实窗口标题LinkNote1.2；正常关闭后退出码0，BUILD SUCCESS |
-| scripts/package-windows.ps1 -JdkHome <完整JDK21> -Destination <目录> | 首次app-image构建成功；EXE实际启动窗口，最终干净提交发行另见包内BUILD_INFO |
+| scripts/package-windows.ps1 -JdkHome <完整JDK21> -Destination <目录> | 干净提交4e4bd80构建成功；禁用系统Java环境、在项目外启动EXE，实际点击包内示例并载入矩阵分块；BUILD_INFO为dirty=false |
 | Git SSH fetch / push --dry-run | 已读取main/review真实历史，开发分支创建dry-run成功；正式推送以交付记录为准 |
 
 ## JUnit分组
@@ -62,3 +62,7 @@ mvn javafx:run
 ```
 
 不要删除有效旧测试来消除失败；默认跳过桌面测试时必须在报告中说明。测试实现和交付源码一起保存。
+
+## 最终发行证据
+
+包由干净提交 `4e4bd803a9c4ddb6989f5ebcd0c88ad8e752e2fc` 构建，应用代码为 `1cc2bf1`；后续文档提交不修改应用代码。包路径 `outputs/windows-final/LinkNote/LinkNote.exe`，许可文件位于同级 dependency_licenses；本机启动验证详见 `test-evidence/windows-package.txt`。构建脚本新增许可逻辑曾有语法错误，已修复并实际重新构建成功，未将失败记为通过。
