@@ -73,8 +73,10 @@ class AITest {
                 assertEquals("真实协议适配测试", client.complete(new AIRequest("system instruction", "用户选区")).get(3, TimeUnit.SECONDS).text());
                 var json = Json.MAPPER.readTree(received.get()); assertEquals("test-model", json.path("model").asText());
                 assertEquals("Bearer test-fixture-key", auth.get()); assertTrue(received.get().contains("用户选区"));
-                httpStatus.set(429);
-                assertTrue(assertThrows(ExecutionException.class, () -> client.complete(new AIRequest("instruction", "text")).get(3, TimeUnit.SECONDS)).getCause().getMessage().contains("429"));
+                for (int status : List.of(401, 403, 429)) {
+                    httpStatus.set(status);
+                    assertTrue(assertThrows(ExecutionException.class, () -> client.complete(new AIRequest("instruction", "text")).get(3, TimeUnit.SECONDS)).getCause().getMessage().contains(String.valueOf(status)));
+                }
                 httpStatus.set(200); response.set("{\"unexpected\":true}");
                 assertThrows(ExecutionException.class, () -> client.complete(new AIRequest("instruction", "text")).get(3, TimeUnit.SECONDS));
                 response.set("{broken"); assertThrows(ExecutionException.class, () -> client.complete(new AIRequest("instruction", "text")).get(3, TimeUnit.SECONDS));

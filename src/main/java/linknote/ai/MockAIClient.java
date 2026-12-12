@@ -16,6 +16,7 @@ public final class MockAIClient implements AIClient {
         var job = scheduler.schedule(() -> {
             if (scenario == Scenario.ERROR) result.completeExceptionally(new IOException("Mock 模拟网络故障"));
             else if (scenario == Scenario.MALFORMED) result.complete(new AIResponse("not JSON"));
+            else if (request.instruction().contains("LATEX_COMPLETION")) result.complete(new AIResponse("x^{2} + y^{2} = z^{2}"));
             else if (request.instruction().contains("PAPER_JSON")) result.complete(new AIResponse("{\"research_question\":\"材料中的研究问题（Mock）\",\"method\":\"模拟方法，需核验\",\"contributions\":[\"模拟贡献\"],\"limitations\":[]}"));
             else result.complete(new AIResponse("[Mock 离线模拟]\n要点：" + request.material().substring(0, Math.min(160, request.material().length())) + "\n此内容仅用于验证操作流程。"));
         }, scenario == Scenario.DELAY ? 10_000 : 50, TimeUnit.MILLISECONDS);
