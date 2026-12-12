@@ -35,3 +35,11 @@
 保留 3 个原有测试类，随行为演进更新过时的手工修复断言，不能移除有效覆盖。全部笔记写入集中到存储层，保存成功才重建同一套 NoteCatalog / LinkIndex。外部改动冲突停止覆盖。密钥只保留会话内存，不写入仓库。真实 API 无凭据时标为未联调；无 JDK 目标机测试不得写成通过。
 
 最终实现、测试步骤与证据另见 `docs/FEATURE_ACCEPTANCE.md`；本表保留开发前状态，避免把初始缺口写成既有功能。
+
+## SSH 恢复后的增量审查（2026-12-12）
+
+用户提供已修复的 SSH 443 环境后，origin 改为 `git@github.com:phoenix23513/LinkNote.git`，正常执行 `git fetch origin`。main 仍为 `877b236fbdca5730589c7468a61c273f8466d801`；review/v1-2-dev-baseline 为 `3fe89c253c8fa9085746d27c8f43696d3d09deea`，包含 5 个 main 后的提交：基础图谱、重命名、搜索、边界保护、开发文档。
+
+保留已经完成的 4 个本地提交，从它们的 HEAD 创建 `develop/final-version`。未合并、修改或推送 main/review 分支。review 已有功能与本轮代码有重叠，因此按差异吸收 HTML 解析实现及测试，并用适配后的测试覆盖附件扫描、外部 YAML 冲突；不复制第二套图谱、搜索、重命名和链接索引。新增 `ReviewRegressionTest`、`LinkIndexTest`，保留原有测试。
+
+review 计划还新增 N12（图片分享）、N13（Java 补全）、A09（AI 公式补全）。用户明确确认纳入本次 P0，现以该计划为正式范围；实现和实际验收结果见 `docs/FEATURE_ACCEPTANCE.md`。初始审查表仍表示开发前状态。

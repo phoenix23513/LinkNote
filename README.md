@@ -1,42 +1,69 @@
-# LinkNote 中期答辩原型
+# LinkNote 1.2 正式版开发候选
 
-LinkNote 是一个用 Java 21 和 JavaFX 21 开发的本地 Markdown 笔记工具。打开一篇 `.md` 后，左侧列出同一文件夹下的笔记，中间编辑标题和 Markdown，右侧实时预览，下方的「引用此笔记」可展开或收起。
+Java 21 / JavaFX 21 / Maven 本地 Markdown 知识管理软件。开发分支为 develop/final-version，main 与 review 分支保持原状。当前交付是待真实 API 与跨机验收的候选版，不能把 Mock 或本机收包测试作为全部 P0 已验收。
 
-## 启动
+## 功能
 
-在 IntelliJ IDEA 打开项目根目录的 `pom.xml`，使用 JDK 21。同步 Maven 后，在右侧 Maven 面板运行「插件 → javafx → javafx:run」。若插件项没有展开，可在 Maven 面板使用「执行 Maven 目标」，输入 `javafx:run`。已安装 Maven 的终端也可在项目根目录运行 `mvn javafx:run`。
+- 打开笔记库、递归目录树、新建目录、普通笔记和 Paper；手动保存、未保存提示、外部文件指纹冲突保护。
+- 删除到恢复区，原路径恢复且拒绝覆盖新文件；重命名保留 UUID、备份并更新有效引用，失败或重启后按写入指纹恢复。
+- 标题/根相对路径双链、反链、失效与同名提示；代码和 HTML 区域不生成关系。搜索已保存标题/正文，支持多词、路径和片段。
+- 100 节点以内的后台力导向图谱、Note/Paper 区分、有向边、拖动、画布平移、缩放、重新布局和双击打开。
+- Paper 作者、年份、venue、DOI、URL、研究问题、方法、贡献、局限、材料范围，未知值与来源随 YAML 保存。
+- 统一 AIClient / AITask<R> / AIService；明确标记 Mock，兼容 Chat Completions 的真实客户端，超时、取消、异常和旧建议保护。总结确认后追加保存，Paper 逐项审核保存，公式建议经渲染校验后确认插入草稿。
+- PNG/JPEG 入库、相对路径预览、单篇 Markdown 与引用图片 ZIP 分享；Java 围栏内离线关键词、模板与当前块变量补全。
 
-首次运行需要联网下载 Maven 依赖。公式使用随 Maven 依赖下载的 KaTeX 和字体。 [KaTeX 文档](https://katex.org/docs/api)
+## IntelliJ IDEA 运行
 
-## 三分钟演示
+1. 打开本目录的 pom.xml，选择完整 JDK 21 作为 Project SDK 和 Maven Runner JRE；语言级别 21。不要选择 Java 17 或 25 代替。
+2. Maven Reload 下载依赖。Maven 工具窗口执行 javafx:run，或在终端执行 mvn javafx:run。
+3. 点击“打开笔记库”选择可写目录，或“打开示例”。安装包会把示例复制到用户目录下的新文件夹，避免写入安装位置。
+4. Ctrl+S 手动保存。未保存内容可预览，但搜索、反链和图谱只反映成功保存的内容。
 
-1. 启动后从空白页点「打开示例」。打开《矩阵分块》，展示列表、Markdown 源文、表格和公式预览。
-2. 点「新建笔记」，输入标题，例如「分块学习记录」。写入一段 Markdown 和一条 `[[缓存局部性]]`，按 `Ctrl+S` 保存。
-3. 点预览里的「缓存局部性」，再点目标笔记下方「引用此笔记」里的「分块学习记录」，回到刚才的笔记。
-4. 退出应用，重新启动后点「打开文件」，选中刚才保存的 `.md`。检查标题、正文及双链仍可用。
+```powershell
+# 先在本机正确配置 JAVA_HOME 为完整 JDK 21
+mvn clean test
+mvn '-Dlinknote.desktopSmoke=true' test
+mvn javafx:run
+```
 
-## 亲手验收
+## Windows 发行
 
-| 操作 | 预期 |
-| --- | --- |
-| 从空白页打开普通 UTF-8 `.md` | 没有 YAML 的笔记也能打开，默认标题取文件名 |
-| 新建笔记，编辑标题和正文 | 可预览标题、加粗、列表、代码、表格、`$...$` 行内公式和 `$$...$$` 独立公式。保存后修改状态消失 |
-| 从 A 保存 `[[B]]` 并点开，使用 B 的反链返回 | B 的反链列出 A。删除 A 的链接并保存后，B 的对应反链消失。代码中的双链保持普通文本 |
-| 把 B 的标题改为 C 并保存 | 文件名保持原样。弹窗列出仍引用 B 的文件，用户改为 `[[C]]` 并保存后可恢复往返跳转 |
-| 编辑后尝试切换笔记或关闭应用 | 可选「保存」「放弃修改」「继续编辑」。保存失败时草稿仍留在编辑区 |
-| 应用打开时，用其他编辑器修改当前文件，再从 LinkNote 保存 | 出现磁盘修改提示，磁盘外部改动和编辑区草稿都保留 |
-| 完全退出再启动，并手动打开上次保存的文件 | 可读到已保存的标题和正文，依靠磁盘中的 Markdown 重新构建反链 |
+在 Windows x64 完整 JDK 21 下执行；不需要 WiX（app-image）。
 
-## 答辩时的三个断点
+```powershell
+.\scripts\package-windows.ps1
+# 或显式指定本机 JDK，不将该路径提交为配置
+.\scripts\package-windows.ps1 -JdkHome 'C:\path\to\jdk-21' -Destination '.\target\windows-release'
+```
 
-| 从哪里进入 | 跟读顺序 | 要能讲清的状态 |
-| --- | --- | --- |
-| 打开文件 | `LinkNoteApp.openFile` → `MarkdownNoteRepository.scanFolder` → `showFolder` | `Note` 是磁盘快照，JavaFX 控件保存编辑草稿。普通 Markdown 可用文件名作为标题 |
-| 保存 | `LinkNoteApp.saveCurrentNote` → `MarkdownNoteRepository.save` → `replaceListedNote` | 写入临时文件并核对原文件指纹，成功替换后才刷新已保存状态和反链 |
-| 双链与反链 | `MarkdownPreview` → `LinkNoteApp.followLink` → `NoteCatalog.resolve` → `openNote`，反链按钮直接打开 `LinkIndex` 给出的来源笔记 | 预览与反链共用相同的 Markdown 解析规则。前向跳转解析当前链接，反链从已保存的正文计算 |
+脚本先执行 Maven 测试、打 JAR、复制运行依赖，再由 jpackage 生成 LinkNote/LinkNote.exe 和包内 runtime。整份 LinkNote 文件夹一起分发，不能只复制 EXE。已有发行目录不会被删除；重复构建请选择新目录。target 与发行二进制不提交 Git。
 
-## 测试
+## 使用 AI
 
-运行 `mvn test` 验证文件读写、冲突保护、链接索引及基础渲染。Windows 桌面可以运行 `mvn '-Dlinknote.desktopSmoke=true' test`，覆盖真实 JavaFX 窗口的新建、表格和公式渲染、保存、双链与反链、改标题后修复引用，以及关闭窗口后重新创建窗口并打开文件。
+展开“AI 阅读与论文提取”，在“AI 设置”中选择 Mock 或填写完整 HTTPS endpoint（含 /chat/completions）、模型和 API Key。密钥仅保留会话内存；关闭应用后清除，仓库不提供真实密钥。Mock 不会在真实请求失败时自动替代。
 
-中期范围限于本地笔记和链接，单文件最多 2 MiB。普通 Markdown 仅改正文时保留无 YAML 的文件形式，首次改标题时将标题与 UUID 写入 YAML。正式阶段仍参照 [V1.2 开发计划书](docs/linknote_v1_2_development_plan.md)。
+总结默认发送选区，无选区发送当前正文；执行前展示完整材料与字符数（最多 12000）。Paper 提取仅发送粘贴框中的文本并声明 abstract/excerpt/full_text。结果先审核，Paper 建议需逐项勾选，来源均为未核验。已修改或切换的笔记不能采纳旧结果。
+
+公式补全：把光标放在已有 $...$ 或 $$...$$ 内，点击“AI 公式补全”，确认不超过 1200 字符的局部材料。返回纯 LaTeX 后展示源文和 KaTeX 预览；确认只替换公式内部并标为草稿，再 Ctrl+S 保存。移动光标、编辑或切库会使旧建议失效。渲染通过只表示语法可显示，推导仍需人工检查。
+
+## 图片、分享与补全
+
+“插入图片”支持 PNG/JPEG，单图至多 10 MiB / 1600 万像素，复制到当前库 assets/，正文写相对路径。保存后点“分享 ZIP”，接收者解压整个 ZIP 后打开 note.md。缺图、绝对路径或越界会阻止导出并保留已有包。分享暂限内联图片语法，不会自动携带双链目标笔记；参考式图片会明确拒绝导出。
+
+Java 围栏内输入 ret、sout、fori 或已声明变量名前缀，候选可用上下键选择、Tab/Enter 采纳、Esc 关闭；Ctrl+Space 可主动触发。仅替换当前前缀，保留后文。普通段落、行内代码、其他语言与注释不触发。
+
+## 恢复与限制
+
+删除副本在笔记库 .linknote/recovery；重命名记录在 .linknote/rename_operations。不要把这些目录作为普通笔记导入。发现未完成重命名时，启动入口要求先安全恢复；若文件又被外部修改或旧路径被占用，会保留文件和备份并提示人工处理，不能强行覆盖。
+
+目前不支持文件夹递归删除、文件夹批量移动、多进程并发编辑、自动保存、多标签、RAG、云同步、PDF 导入。P1 Connect/Writing 未排入本次交付。仅大小写文件重命名会拒绝。真实供应商联调、另一台无 JDK Windows 的完整验收和课程 PDF/PPT 交付仍须补齐。
+
+## 文档
+
+- [版本与功能审查](FEATURE_AUDIT.md)
+- [最新 V1.2 计划](docs/linknote_v1_2_development_plan.md)
+- [软件使用说明](docs/linknote_team_software_guide.md)
+- [架构与设计决策](docs/ARCHITECTURE.md)
+- [功能验收、步骤与证据](docs/FEATURE_ACCEPTANCE.md)
+- [测试报告](docs/TEST_REPORT.md)
+- [答辩源码学习指南与问答](docs/DEFENSE_CODE_GUIDE.md)

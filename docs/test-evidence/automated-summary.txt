@@ -1,0 +1,16 @@
+Executed 2026-12-12 Asia/Shanghai; application code 06910e5
+Command: mvn -B -Dlinknote.desktopSmoke=true test
+JDK 21.0.2; JavaFX 21.0.10; Maven 3.9.12; Windows 11 10.0.26300
+linknote.AITest: Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.728 s -- in linknote.AITest
+linknote.AssetServiceTest: Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.300 s -- in linknote.AssetServiceTest
+linknote.DesktopSmokeTest: Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.226 s -- in linknote.DesktopSmokeTest
+linknote.EditorExtrasTest: Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in linknote.EditorExtrasTest
+linknote.FinalStorageTest: Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.610 s -- in linknote.FinalStorageTest
+linknote.GraphTest: Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.017 s -- in linknote.GraphTest
+linknote.LinkIndexTest: Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in linknote.LinkIndexTest
+linknote.MarkdownPreviewTest: Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in linknote.MarkdownPreviewTest
+linknote.NoteStorageTest: Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.188 s -- in linknote.NoteStorageTest
+linknote.ReviewRegressionTest: Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.050 s -- in linknote.ReviewRegressionTest
+linknote.storage.IndexRecoveryTest: Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.093 s -- in linknote.storage.IndexRecoveryTest
+linknote.storage.RenameRecoveryTest: Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.237 s -- in linknote.storage.RenameRecoveryTest
+Total: 38 tests, 0 failures, 0 errors, 0 skipped
