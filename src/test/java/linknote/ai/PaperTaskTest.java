@@ -44,4 +44,37 @@ class PaperTaskTest {
         assertTrue(unknown.stream().noneMatch(PaperTask.Suggestion::known));
         assertThrows(IllegalArgumentException.class, () -> new ReadingTask("a".repeat(AITask.MAX_INPUT + 1)));
     }
+
+    @Test
+    void separatesChineseSummariesFromVerbatimEvidenceInRequestedFields() {
+        var task = new PaperTask("English paper.", PaperTask.Scope.ABSTRACT,
+                List.of(PaperField.QUESTION, PaperField.METHOD, PaperField.CONTRIBUTIONS, PaperField.LIMITATIONS));
+        String prompt = task.prompt();
+        assertTrue(prompt.contains("简体中文"));
+        assertTrue(prompt.contains("逐字复制"));
+        assertTrue(prompt.contains("保留原文语言"));
+        assertTrue(prompt.contains("\"research_question\":{\"value\":\"用中文"));
+        assertTrue(prompt.contains("\"method\":{\"value\":\"用中文"));
+        assertTrue(prompt.contains("\"contributions\":{\"value\":[\"用中文"));
+        assertTrue(prompt.contains("\"limitations\":{\"value\":[\"用中文"));
+        assertFalse(prompt.contains("\"authors\":"));
+    }
+
+    @Test
+    void savesChineseMethodWithEnglishEvidenceAndRejectsTranslatedEvidence() {
+        var task = new PaperTask("We trace dependencies between operations.", PaperTask.Scope.EXCERPT,
+                List.of(PaperField.METHOD, PaperField.QUESTION));
+        var result = task.parse("""
+                {"fields":{
+                  "method":{"value":"追踪操作之间的依赖关系。","evidence":"We trace dependencies between operations."},
+                  "research_question":{"value":"操作间有何依赖？","evidence":"我们追踪操作之间的依赖关系。"}
+                }}
+                """);
+        assertTrue(result.getFirst().known());
+        assertFalse(result.getLast().known());
+        String saved = PaperTask.markdown(result, task.scope());
+        assertTrue(saved.contains("追踪操作之间的依赖关系。"));
+        assertTrue(saved.contains("We trace dependencies between operations."));
+        assertFalse(saved.contains("操作间有何依赖？"));
+    }
 }

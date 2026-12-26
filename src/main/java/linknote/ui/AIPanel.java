@@ -563,7 +563,7 @@ public final class AIPanel extends Stage {
             proposed.put(suggestion, take);
             String description = "建议：" + displayValue(suggestion.value());
             if (suggestion.known()) {
-                description += "\n原文依据：" + suggestion.evidence() + "（未核验）";
+                description += "\n原文依据：" + suggestion.evidence();
                 if (field == PaperField.TITLE) {
                     description += "\n如需采用标题，请使用笔记的「重命名」。";
                 }
