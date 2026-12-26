@@ -8,6 +8,21 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class CodeCompletionTest {
     @Test
+    void preservesIndentationWithinRealFencedBlocks() {
+        assertIndentation("~~~java\n\tint value = 1;\n~~~", "int value", "\t");
+        assertIndentation("> ~~~java\n>     int value = 1;\n> ~~~", "int value", ">     ");
+        assertIndentation("~~~java\n> value\n~~~", "value", "");
+    }
+
+    private void assertIndentation(String markdown, String content, String expected) {
+        var completion = new CodeCompletion(CompletionWords::defaultWords);
+        int caret = markdown.indexOf(content) + content.length();
+        var block = completion.blockAt(markdown, caret);
+        assertNotNull(block);
+        assertEquals(expected, completion.indentation(markdown, caret, block));
+    }
+
+    @Test
     void providesBasicTypesAndLibraryNamesForEachSupportedLanguage() {
         assertTrue(labels("~~~c\ndou|\n~~~").contains("double"));
         assertTrue(labels("~~~c\nstrl|\n~~~").contains("strlen"));

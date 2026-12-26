@@ -14,6 +14,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class NoteSearchTest {
     @Test
+    void buildsTitleOnlySnippetsFromNonWhitespaceAndKeepsEmojiWhole() {
+        var blank = note("blank.md", "needle", " \n\t  ");
+        var indented = note("indented.md", "needle", "\n\n   正文从这里开始");
+        String prefix = "a".repeat(71);
+        var emoji = note("emoji.md", "needle", prefix + "📘后面的文字");
+        assertEquals("", NoteSearch.find(List.of(blank), "needle").getFirst().snippet());
+        assertEquals("正文从这里开始", NoteSearch.find(List.of(indented), "needle").getFirst().snippet());
+        assertEquals(prefix + "📘…", NoteSearch.find(List.of(emoji), "needle").getFirst().snippet());
+    }
+
+    @Test
     void matchesAllKeywordsAcrossTitleAndBodyAndRanksTitleHitsFirst() {
         Note completeTitle = note("z.md", "缓存 Cache", "学习摘要");
         Note mixed = note("b.md", "Cache", "查看缓存上下文");

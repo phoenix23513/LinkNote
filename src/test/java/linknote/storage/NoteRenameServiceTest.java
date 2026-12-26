@@ -119,6 +119,12 @@ class NoteRenameServiceTest {
         var repository = new MarkdownNoteRepository(vault);
         var service = service(repository);
         var original = repository.read(target);
+        var beforeNotes = repository.scan().notes();
+        var beforeCatalog = new NoteCatalog(repository.root(), beforeNotes);
+        assertEquals(NoteCatalog.Match.AMBIGUOUS, beforeCatalog.resolve("同名").match());
+        assertEquals(original.id(), beforeCatalog.resolve("./a").note().id());
+        var beforeIndex = new LinkIndex(beforeCatalog, beforeNotes, markdown::wikiReferences);
+        assertEquals(1, beforeIndex.referencesTo(original).size());
         var plan = service.prepare(original, "精确标题", "new-a");
         assertTrue(plan.notice().contains("同名"));
         service.commit(plan);
@@ -127,6 +133,34 @@ class NoteRenameServiceTest {
         assertEquals(original.id(), renamed.id());
         assertTrue(renamed.yaml().contains("type: paper"));
         assertTrue(renamed.yaml().contains("custom: 保留"));
+        var reopened = new MarkdownNoteRepository(vault);
+        var notes = reopened.scan().notes();
+        var catalog = new NoteCatalog(reopened.root(), notes);
+        var byTitle = catalog.resolve("同名");
+        var byPath = catalog.resolve("./new-a");
+        assertEquals(NoteCatalog.Match.FOUND, byTitle.match());
+        assertEquals(NoteCatalog.Match.FOUND, byPath.match());
+        var b = notes.stream().filter(note -> note.path().equals(vault.resolve("b.md"))).findFirst().orElseThrow();
+        var sourceNote = notes.stream().filter(note -> note.path().equals(source)).findFirst().orElseThrow();
+        assertEquals(b.id(), byTitle.note().id());
+        assertEquals(original.id(), byPath.note().id());
+        var index = new LinkIndex(catalog, notes, markdown::wikiReferences);
+        var titleReferences = index.referencesTo(b);
+        var pathReferences = index.referencesTo(byPath.note());
+        assertEquals(1, titleReferences.size());
+        assertEquals(1, pathReferences.size());
+        for (var reference : List.of(titleReferences.getFirst(), pathReferences.getFirst())) {
+            assertEquals(sourceNote.id(), reference.source().id());
+        }
+        var titleLink = titleReferences.getFirst().link();
+        var pathLink = pathReferences.getFirst().link();
+        assertEquals("[[同名]]", sourceNote.body().substring(titleLink.start(), titleLink.end()));
+        assertEquals("[[./new-a]]", sourceNote.body().substring(pathLink.start(), pathLink.end()));
+        assertEquals(List.of(sourceNote.id()), index.backlinks(b).stream().map(note -> note.id()).toList());
+        assertEquals(List.of(sourceNote.id()), index.backlinks(byPath.note()).stream().map(note -> note.id()).toList());
+        assertEquals(2, index.edges().size());
+        assertEquals(Set.of(new LinkIndex.Edge(sourceNote.id(), b.id()),
+                new LinkIndex.Edge(sourceNote.id(), original.id())), Set.copyOf(index.edges()));
     }
 
     @Test
