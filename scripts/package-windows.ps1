@@ -71,7 +71,13 @@ try {
     foreach ($example in "bayes","conditional","total","rod","paper_reading","matrix_blocking","cache_locality") {
         Copy-Item -LiteralPath "sample_vault/notes/$example.md" -Destination $samples
     }
-    Copy-Item -LiteralPath README.md -Destination $out
+    $guide = Join-Path $out "docs"
+    New-Item -ItemType Directory -Path $guide | Out-Null
+    Copy-Item -LiteralPath docs/images -Destination $guide -Recurse
+    Copy-Item -LiteralPath docs/guide.md -Destination $guide
+    Get-Content -LiteralPath README.md -Raw -Encoding utf8 | ForEach-Object {
+        $_ -replace '\]\((src/|sample_vault/|docs/dependency_notices.md)', '](https://github.com/phoenix23513/LinkNote/tree/main/$1'
+    } | Set-Content -LiteralPath (Join-Path $out "README.md") -Encoding utf8
     Copy-Item -LiteralPath docs/dependency_notices.md -Destination $notices
     $base = git rev-parse HEAD
     $dirty = [bool](git --no-optional-locks status --porcelain)
@@ -79,7 +85,7 @@ try {
     @("Base $base", "Working tree modified $dirty", "JAR SHA256 $hash", "Built $(Get-Date -Format o)") |
         Set-Content -LiteralPath (Join-Path $out "build_info.txt") -Encoding utf8
     $zip = Join-Path $out "linknote-windows-x64.zip"
-    Compress-Archive -LiteralPath $app,$notices,(Join-Path $out "README.md"),(Join-Path $out "build_info.txt") -DestinationPath $zip
+    Compress-Archive -LiteralPath $app,$notices,$guide,(Join-Path $out "README.md"),(Join-Path $out "build_info.txt") -DestinationPath $zip
     Get-FileHash -LiteralPath $zip
 } finally {
     $env:JAVA_HOME = $previousJava
