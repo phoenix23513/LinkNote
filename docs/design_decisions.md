@@ -1,6 +1,6 @@
 # LinkNote 设计决策记录
 
-用于记录会影响已有 Markdown、共享接口或团队验收的选择。每项保留背景、候选方案、涉及范围和验收要求。评审形成决定时，补记确认人、日期和选定方案，并更新对应计划条款。[计划书 §20.2](linknote_v1_2_development_plan.md) · [开发流程](development_workflow.md)
+本文保留 Markdown 存储、笔记引用和模块接口的历史设计取舍。当前操作步骤见[使用指南](guide.md)。
 
 ## 当前决策状态
 
@@ -18,7 +18,7 @@
 
 **状态** 本轮开发采用组合方案，记录日期 2026-11-28。
 
-V1.2 原稿 §5.6 设计了 `PaperNote extends Note`。现有读写、重命名、索引、搜索和图谱共同使用 Java `record` 类型 `Note`。V04 继续使用 `Note`，以可选的 `PaperData` 表示论文信息，保留记录的值比较和已有笔记操作。[计划书 §5.6、§11](linknote_v1_2_development_plan.md) · [当前 Note 类型](../src/main/java/linknote/model/Note.java)
+V1.2 原稿 §5.6 设计了 `PaperNote extends Note`。现有读写、重命名、索引、搜索和图谱共同使用 Java `record` 类型 `Note`。V04 继续使用 `Note`，以可选的 `PaperData` 表示论文信息，保留记录的值比较和已有笔记操作。[计划书 §5.6、§11](https://github.com/phoenix23513/LinkNote/blob/bb0b0b18a740656f5e0e66d302801135544b4494/docs/linknote_v1_2_development_plan.md) · [当前 Note 类型](../src/main/java/linknote/model/Note.java)
 
 | 方案 | 实现和影响 |
 | --- | --- |
@@ -31,14 +31,14 @@ V1.2 原稿 §5.6 设计了 `PaperNote extends Note`。现有读写、重命名�
 
 **状态** 2026-11-28 在本地提交 `353fb43` 实施重命名预检保护。2026-11-29 增加单篇 Markdown 导入的预检与确认流程。
 
-外部 Markdown 可能已经使用 `id` 和 `type` 作为自己的字段。LinkNote 的正式 schema 也用这两个名字，分别保存稳定 UUID 和笔记类型。`f3f04a3` 会在重命名时补齐或改写部分值，已通过样例复现。[DEF-001](quality_register.md#def-001) · [计划书 §5.4–5.5](linknote_v1_2_development_plan.md)
+外部 Markdown 可能已经使用 `id` 和 `type` 作为自己的字段。LinkNote 的正式 schema 也用这两个名字，分别保存稳定 UUID 和笔记类型。`f3f04a3` 会在重命名时补齐或改写部分值，已通过样例复现。[DEF-001](https://github.com/phoenix23513/LinkNote/blob/bb0b0b18a740656f5e0e66d302801135544b4494/docs/quality_register.md#def-001) · [计划书 §5.4–5.5](https://github.com/phoenix23513/LinkNote/blob/bb0b0b18a740656f5e0e66d302801135544b4494/docs/linknote_v1_2_development_plan.md)
 
 | 方案 | 实现和影响 |
 | --- | --- |
 | 预检拦截冲突并提示导入 | 在确认写入前提示具体冲突字段，保留原路径和原文件。已有正式 LinkNote 文件和兼容的外部文件继续走重命名流程。冲突文件需要先处理导入。 |
 | 经用户确认后迁移字段 | 制定保留外部字段和值的映射，显示转换预览。保存正式 UUID 和类型的同时保留原有信息及备份。需确定迁移格式、重开行为和回归用例。 |
 
-重命名预检仍会提示冲突字段。导入对兼容文件补齐所需字段，并保留正文、已有有效 UUID 和自定义字段。库内旧文件沿用原路径，无 UUID 时固定原先按路径计算的身份。库外文件复制到选中的文件夹，使用已有有效 UUID 或新生成的 UUID。预检遇到不兼容的 `id`、`type`、`title`、重复 UUID、损坏 YAML 或同名目标时，提示具体问题并保留源文件。导入确认时再次检查源文件指纹、目标路径和库内身份。[验证记录](quality_register.md#验证记录)
+重命名预检仍会提示冲突字段。导入对兼容文件补齐所需字段，并保留正文、已有有效 UUID 和自定义字段。库内旧文件沿用原路径，无 UUID 时固定原先按路径计算的身份。库外文件复制到选中的文件夹，使用已有有效 UUID 或新生成的 UUID。预检遇到不兼容的 `id`、`type`、`title`、重复 UUID、损坏 YAML 或同名目标时，提示具体问题并保留源文件。导入确认时再次检查源文件指纹、目标路径和库内身份。[验证记录](https://github.com/phoenix23513/LinkNote/blob/bb0b0b18a740656f5e0e66d302801135544b4494/docs/quality_register.md#验证记录)
 
 ### DEC-003
 
@@ -47,13 +47,13 @@ V1.2 原稿 §5.6 设计了 `PaperNote extends Note`。现有读写、重命名�
 - 论文标题建议与其他字段一起展示。用户采用标题时使用原有「重命名」，由该流程更新标题和引用。
 - Paper 确认保存走同一个带磁盘指纹的保存入口。已有字段默认保留，用户勾选的字段和原文证据一起写入。保存时可勾选将材料追加到正文。
 - 来源沿用 `paper.sources`。真实提取记为 `ai`，模拟结果记为 `ai_mock`，两者均由应用初始化为未核验。人工查看来源后可以明确标记已核验，编辑该字段后重置核验状态。
-- 验收覆盖既有字段、UUID、外部文件冲突和旧建议拒绝。[计划书 §5.4、§8.4](linknote_v1_2_development_plan.md) · [验收记录](quality_register.md)
+- 验收覆盖既有字段、UUID、外部文件冲突和旧建议拒绝。[计划书 §5.4、§8.4](https://github.com/phoenix23513/LinkNote/blob/bb0b0b18a740656f5e0e66d302801135544b4494/docs/linknote_v1_2_development_plan.md) · [验收记录](https://github.com/phoenix23513/LinkNote/blob/bb0b0b18a740656f5e0e66d302801135544b4494/docs/quality_register.md)
 
 ### DEC-004
 
 **状态** 2026-11-28 确认格式并完成本机验收。
 
-默认词表、用户词表和批量导入文件统一使用 UTF-8 JSON。结构为语言标记对应一组补全名称，例如 `{"python":["print","range"],"cpp":["std::cout"]}`。JSON 可以直接按语言组织词条，并复用项目现有的 Jackson。此前的 CSV 用于查看当前内置候选。[V10 基线](linknote_v1_2_development_plan.md#v10-多语言本地代码补全)
+默认词表、用户词表和批量导入文件统一使用 UTF-8 JSON。结构为语言标记对应一组补全名称，例如 `{"python":["print","range"],"cpp":["std::cout"]}`。JSON 可以直接按语言组织词条，并复用项目现有的 Jackson。此前的 CSV 用于查看当前内置候选。[V10 基线](https://github.com/phoenix23513/LinkNote/blob/bb0b0b18a740656f5e0e66d302801135544b4494/docs/linknote_v1_2_development_plan.md#v10-多语言本地代码补全)
 
 - 随应用附带五种语言的默认候选。首次使用时基于默认词表生成一份用户词表，后续补全、手动增删和批量导入都使用这份用户词表。用户删除的词条在重启后仍保持删除。
 - 批量导入时先预览新增项、重复项和错误项。确认后把有效条目按语言合并到用户词表，同一语言的重复名称只保留一条。
@@ -63,7 +63,7 @@ V1.2 原稿 §5.6 设计了 `PaperNote extends Note`。现有读写、重命名�
 
 **状态** 2026-11-28 确认并完成本机验收，目标机断网验收待执行。
 
-现有分享包使用相对路径加载图片。其他 Markdown 编辑器可能会把笔记开头的 `schema_version`、UUID 和时间戳显示出来。现有「导出单篇分享包」入口将默认生成阅读版。[现有导出规则](linknote_v1_2_development_plan.md#57-本地图片与分享包)
+现有分享包使用相对路径加载图片。其他 Markdown 编辑器可能会把笔记开头的 `schema_version`、UUID 和时间戳显示出来。现有「导出单篇分享包」入口将默认生成阅读版。[现有导出规则](https://github.com/phoenix23513/LinkNote/blob/bb0b0b18a740656f5e0e66d302801135544b4494/docs/linknote_v1_2_development_plan.md#57-本地图片与分享包)
 
 - 包内 `note.md` 保留标题和正文，省去开头的 YAML 元数据。正文已有与笔记标题相同的一级标题时，沿用该标题。
 - ZIP 保留正文实际引用的图片，包内图片地址继续使用相对 `note.md` 的 `assets/` 路径。库内原笔记和原附件继续按原方式存储，导出仅生成副本。
@@ -71,7 +71,7 @@ V1.2 原稿 §5.6 设计了 `PaperNote extends Note`。现有读写、重命名�
 
 ### DEC-006
 
-**状态** 2026-11-28 确认就地补全方案并完成本机验收。[验证记录](quality_register.md#验证记录)
+**状态** 2026-11-28 确认就地补全方案并完成本机验收。[验证记录](https://github.com/phoenix23513/LinkNote/blob/bb0b0b18a740656f5e0e66d302801135544b4494/docs/quality_register.md#验证记录)
 
 就地补全默认由 `Alt+/` 主动触发，仅发送当前公式。用户可独立启用停顿触发和附近文字。附近文字由当前 Markdown 结构在本机提取，包含同句或紧邻段落以及同小节标题，公式和说明合计最多 1200 字符。
 
